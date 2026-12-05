@@ -30,11 +30,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run prices
+      # Si el Ministerio está caído no falla (no manda correos): fresh=false
+      - id: prices
+        run: npm run prices
+      # En las ejecuciones programadas solo se publica si hay precios nuevos
       - run: npm run build
+        if: steps.prices.outputs.fresh == 'true' || github.event_name != 'schedule'
       - uses: actions/configure-pages@v5
+        if: steps.prices.outputs.fresh == 'true' || github.event_name != 'schedule'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.prices.outputs.fresh == 'true' || github.event_name != 'schedule'
         with:
           path: dist
       - id: deployment
+        if: steps.prices.outputs.fresh == 'true' || github.event_name != 'schedule'
         uses: actions/deploy-pages@v4
